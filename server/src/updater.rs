@@ -41,10 +41,14 @@ async fn update(
     lodestone: &LodestoneScraper,
     lodestone_id: i64,
 ) -> Result<()> {
-    let info = lodestone
-        .character(lodestone_id as u64)
-        .await
-        .context("could not get character info")?;
+    let info = lodestone.character(lodestone_id as u64).await;
+    let info = match info {
+        Ok(i) => i,
+        Err(lodestone_scraper::error::Error::UnexpectedResponse(code)) if code.as_u16() == 403 => {
+            return Ok(());
+        }
+        Err(e) => return Err(e).context("could not get character info"),
+    };
     let world_name = info.world.as_str();
 
     sqlx::query!(
