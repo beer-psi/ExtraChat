@@ -138,8 +138,11 @@ internal class Client : IAsyncDisposable {
                 {
                     Plugin.Log.Warning(ex, "WebSocket error occured");
 
-                    this._wasImproperlyClosed =
-                        this._active && ex.WebSocketErrorCode == WebSocketError.ConnectionClosedPrematurely;
+                    // NotAWebSocket can happen when the server restarts and Cloudflare serves an HTTP 530 page
+                    this._wasImproperlyClosed = this._active
+                                                && ex.WebSocketErrorCode is WebSocketError.ConnectionClosedPrematurely
+                                                    or WebSocketError.NotAWebSocket;
+                                                                         
 
                     if (!this._wasImproperlyClosed)
                         break;
