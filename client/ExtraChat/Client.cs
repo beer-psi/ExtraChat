@@ -176,7 +176,7 @@ internal class Client : IAsyncDisposable {
         {
             while (this._active || this.ReceivedMessages.Reader is { CanCount: true, Count: > 0 })
             {
-                this.HandleMessage(await this.ReceivedMessages.Reader.ReadAsync());
+                await this.HandleMessage(await this.ReceivedMessages.Reader.ReadAsync());
             }
         });
     }
@@ -1004,7 +1004,7 @@ internal class Client : IAsyncDisposable {
     private static readonly ReadOnlySeString LinkTerminator = new(RawPayload.LinkTerminator.Data);
     private readonly Dictionary<Guid, ReadOnlySeString> _tagPayloads = new();
 
-    private void HandleMessage(MessageResponse resp) {
+    private async Task HandleMessage(MessageResponse resp) {
         var config = this.Plugin.ConfigInfo;
 
         if (!config.Channels.TryGetValue(resp.Channel, out var info)) {
@@ -1012,9 +1012,10 @@ internal class Client : IAsyncDisposable {
         }
         
         var outputChannel = this.Plugin.ConfigInfo.ChannelChannels.GetValueOrDefault(resp.Channel, XivChatType.Debug);
-        var message = new ReadOnlySeStringSpan(this.Plugin.GameFunctions.ProcessFixedMacros(
-            SecretBox.Decrypt(info.SharedSecret, resp.Message),
-            this.Plugin.ConfigInfo.ShouldPlaySoundEffectMacros(resp.Channel)));
+        var decrypted = SecretBox.Decrypt(info.SharedSecret, resp.Message);
+        var shouldPlaySoundEffectMacros = this.Plugin.ConfigInfo.ShouldPlaySoundEffectMacros(resp.Channel);
+        var message = new ReadOnlySeStringSpan(await this.Plugin.Framework.RunOnTick(() =>
+            this.Plugin.GameFunctions.ProcessFixedMacros(decrypted, shouldPlaySoundEffectMacros)));
 
         if (!_tagPayloads.TryGetValue(resp.Channel, out var tagPayload))
         {

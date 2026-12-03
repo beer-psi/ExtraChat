@@ -25,6 +25,7 @@ public class Plugin : IAsyncDalamudPlugin {
 
     internal static string Name => "ExtraChat";
 
+    [PluginService] internal IFramework Framework { get; private set; } = null!;
     [PluginService] internal IPluginLog Log { get; private set; } = null!;
     [PluginService] internal IDalamudPluginInterface Interface { get; private set; } = null!;
     [PluginService] internal IClientState ClientState { get; private set; } = null!;

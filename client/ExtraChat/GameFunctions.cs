@@ -2,6 +2,7 @@
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Hooking;
+using Dalamud.Utility;
 using Dalamud.Utility.Signatures;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -44,7 +45,7 @@ internal unsafe class GameFunctions : IDisposable {
         ShellCommandModule* self, Utf8String* command, UIModule* uiModule, ShellCommandInterface.CommandContext* ctx, int evaluateTextCommandReturn);
     
     private Hook<AgentLookingForGroup.Delegates.PopulateListingData> PopulateListingHook { get; init; }
-    internal AgentLookingForGroup.Detailed CurrentDetailedPost { get; private set; }
+    internal AgentLookingForGroup.Detailed* CurrentDetailedPost => &AgentLookingForGroup.Instance()->LastViewedListing;
     internal DateTimeOffset PopulatedDetailedPostAt { get; private set; } = DateTimeOffset.MinValue;
 
     internal Guid OverrideChannel
@@ -95,7 +96,6 @@ internal unsafe class GameFunctions : IDisposable {
     {
         if (listingData != null)
         {
-            CurrentDetailedPost = *listingData;
             PopulatedDetailedPostAt = DateTimeOffset.UtcNow;
             // this.Plugin.Log.Debug(Newtonsoft.Json.JsonConvert.SerializeObject(new PartyFinderDetailedListing(CurrentDetailedPost)));
         }
@@ -112,21 +112,17 @@ internal unsafe class GameFunctions : IDisposable {
             this.Plugin.SaveConfig();
         }
     }
-    
-    private readonly Lock _pronounModuleLock = new();
 
     internal byte[] ResolvePayloads(ReadOnlySpan<byte> input) {
+        ThreadSafety.AssertMainThread();
+        
         if (input.Length == 0) {
             return input.ToArray();
         }
         
         var str = input.ToUtf8String();
-        Utf8String* result;
-        lock (_pronounModuleLock)
-        {
-            var module = UIModule.Instance()->GetPronounModule();
-            result = module->ProcessString(str, true);
-        }
+        var module = UIModule.Instance()->GetPronounModule();
+        var result = module->ProcessString(str, true);
         var buf = result->AsSpan().ToArray();
 
         str->Dtor(true);
@@ -136,17 +132,15 @@ internal unsafe class GameFunctions : IDisposable {
     
     internal byte[] ProcessFixedMacros(ReadOnlySpan<byte> input, bool playSoundEffects)
     {
+        ThreadSafety.AssertMainThread();
+        
         if (input.Length == 0) {
             return input.ToArray();
         }
         
         var str = input.ToUtf8String();
-        Utf8String* result;
-        lock (_pronounModuleLock)
-        {
-            var pm = UIModule.Instance()->GetPronounModule();
-            result = _processFixedMacros(pm, str, (byte)(playSoundEffects ? 1 : 0));
-        }
+        var pm = UIModule.Instance()->GetPronounModule();
+        var result = _processFixedMacros(pm, str, (byte)(playSoundEffects ? 1 : 0));
         var buf = result->AsSpan().ToArray();
 
         str->Dtor(true);

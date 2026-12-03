@@ -1,3 +1,4 @@
+using Dalamud.Utility;
 using ExtraChat.Util;
 using Lumina.Text;
 using Lumina.Text.Payloads;
@@ -115,6 +116,8 @@ internal class Commands : IDisposable {
     }
 
     internal void SendMessage(Guid id, ReadOnlySpan<byte> bytes) {
+        ThreadSafety.AssertMainThread();
+        
         if (!this.Plugin.ConfigInfo.Channels.TryGetValue(id, out var info)) {
             this.Plugin.ChatGui.PrintError("ExtraChat Linkshell information could not be loaded.");
             return;
@@ -142,12 +145,17 @@ internal class Commands : IDisposable {
             if (!enu.MoveNext() || !enu.Current.TryGetUInt(out var listingId))
                 continue;
 
-            if (listingId != this.Plugin.GameFunctions.CurrentDetailedPost.ListingId)
-                break;
+            PartyFinderDetailedListing listing;
+            unsafe
+            {
+                if (listingId != this.Plugin.GameFunctions.CurrentDetailedPost->ListingId)
+                    break;  
+                
+                listing = new PartyFinderDetailedListing(this.Plugin.GameFunctions.CurrentDetailedPost);
+            }
             
             var timeSincePopulated =
                 (uint)(DateTimeOffset.UtcNow - this.Plugin.GameFunctions.PopulatedDetailedPostAt).TotalSeconds;
-            var listing = new PartyFinderDetailedListing(this.Plugin.GameFunctions.CurrentDetailedPost);
 
             listing.TimeLeft = listing.TimeLeft >= timeSincePopulated
                 ? listing.TimeLeft - timeSincePopulated

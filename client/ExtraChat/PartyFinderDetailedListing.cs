@@ -37,40 +37,40 @@ public class PartyFinderDetailedListing
     public string Leader { get; set; }
     public string Comment { get; set; }
 
-    public PartyFinderDetailedListing(AgentLookingForGroup.Detailed detailed)
+    public unsafe PartyFinderDetailedListing(AgentLookingForGroup.Detailed* detailed)
     {
-        ListingId = detailed.ListingId;
+        ListingId = detailed->ListingId;
         
-        Category = detailed.Category;
-        DutyId = detailed.DutyId;
-        World = detailed.World;
-        Objective = detailed.Objective;
-        BeginnerFriendly = detailed.BeginnerFriendly;
-        CompletionStatus = detailed.CompletionStatus;
-        DutyFinderSettingFlags = detailed.DutyFinderSettingFlags;
-        LootRule = detailed.LootRule;
+        Category = detailed->Category;
+        DutyId = detailed->DutyId;
+        World = detailed->World;
+        Objective = detailed->Objective;
+        BeginnerFriendly = detailed->BeginnerFriendly;
+        CompletionStatus = detailed->CompletionStatus;
+        DutyFinderSettingFlags = detailed->DutyFinderSettingFlags;
+        LootRule = detailed->LootRule;
 
-        TimeLeft = detailed.TimeLeft;
+        TimeLeft = detailed->TimeLeft;
 
-        AvgItemLv = detailed.AvgItemLv;
-        HomeWorld = detailed.HomeWorld;
-        CurrentWorld = detailed.CurrentWorld;
-        LeaderClientLanguage = detailed.LeaderClientLanguage;
-        LanguageFlags = detailed.LanguageFlags;
-        TotalSlots = detailed.TotalSlots;
-        SlotsFilled = detailed.SlotsFilled;
+        AvgItemLv = detailed->AvgItemLv;
+        HomeWorld = detailed->HomeWorld;
+        CurrentWorld = detailed->CurrentWorld;
+        LeaderClientLanguage = detailed->LeaderClientLanguage;
+        LanguageFlags = detailed->LanguageFlags;
+        TotalSlots = detailed->TotalSlots;
+        SlotsFilled = detailed->SlotsFilled;
 
-        JoinConditionFlags = detailed.JoinConditionFlags;
-        IsAlliance = detailed.IsAlliance;
-        NumberOfParties = detailed.NumberOfParties;
+        JoinConditionFlags = detailed->JoinConditionFlags;
+        IsAlliance = detailed->IsAlliance;
+        NumberOfParties = detailed->NumberOfParties;
 
-        SlotFlags = detailed.SlotFlags.ToArray();
-        Jobs = new int[detailed.Jobs.Length];
+        SlotFlags = detailed->SlotFlags.ToArray();
+        Jobs = new int[detailed->Jobs.Length];
 
-        for (var i = 0; i < detailed.Jobs.Length; i++)
-            Jobs[i] = detailed.Jobs[i];
+        for (var i = 0; i < detailed->Jobs.Length; i++)
+            Jobs[i] = detailed->Jobs[i];
 
-        Leader = Convert.ToBase64String(detailed.Leader.BeforeNull());
-        Comment = Convert.ToBase64String(detailed.Comment.BeforeNull());
+        Leader = Convert.ToBase64String(detailed->Leader.BeforeNull());
+        Comment = Convert.ToBase64String(detailed->Comment.BeforeNull());
     }
 }
